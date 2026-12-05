@@ -1,4 +1,3 @@
-// 検算テスト：JIS B 0401-2 / ISO 286-2 と ISO 965-2 の表の値、膜厚の効き方を確かめる。node tests/test.js
 'use strict';
 const F = require('../js/fit.js');
 let fail = 0, n = 0;
@@ -13,7 +12,6 @@ function zone(cls, D, want) {
   eq(`${cls} @${D} 上`, z.up, want[0]); eq(`${cls} @${D} 下`, z.lo, want[1]);
 }
 
-// ---- ISO 286-2 の表の値（上の許容差, 下の許容差） [µm] ----
 zone('H7', 25, [21, 0]); zone('H7', 50, [25, 0]); zone('H8', 25, [33, 0]); zone('H11', 100, [220, 0]);
 zone('g6', 25, [-7, -20]); zone('f7', 10, [-13, -28]); zone('e8', 25, [-40, -73]); zone('d9', 40, [-80, -142]); zone('c11', 100, [-170, -390]);
 zone('h6', 25, [0, -13]); zone('js6', 25, [6.5, -6.5]); zone('j6', 25, [9, -4]); zone('j5', 10, [4, -2]); zone('k6', 25, [15, 2]); zone('k6', 3, [6, 0]);
@@ -28,7 +26,6 @@ zone('S7', 25, [-27, -48]); zone('U7', 20, [-33, -54]); zone('U7', 25, [-40, -61
 n++; if (!F.tolZone('t', 6, 20).error) { fail++; console.log('✕ t6 は 24 mm 以下で値がないはず'); }
 n++; if (!F.tolZone('J', 9, 20).error) { fail++; console.log('✕ J9 は定められていないはず'); }
 
-// ---- はめあいと膜厚 ----
 {
   const r = F.fit({ D: 25, hole: { letter: 'H', grade: 7 }, shaft: { letter: 'g', grade: 6 } });
   eq('H7/g6 最小すきま', r.bare.cmin, 7); eq('H7/g6 最大すきま', r.bare.cmax, 41);
@@ -44,7 +41,6 @@ n++; if (!F.tolZone('J', 9, 20).error) { fail++; console.log('✕ J9 は定め�
   n++; if (k.bare.type !== 'transition') { fail++; console.log('✕ H7/k6 は中間ばめ'); }
 }
 
-// ---- ISO 965-2 の 6H / 6g の値 [mm] ----
 function thr(d, P, ic, ec) { return F.threadFit({ d, P, int: F.parseThreadClass(ic, false), ext: F.parseThreadClass(ec, true) }); }
 {
   const t = thr(8, 1.25, '6H', '6g');
@@ -69,7 +65,6 @@ function thr(d, P, ic, ec) { return F.threadFit({ d, P, int: F.parseThreadClass(
   n++; if (!thr(2, 0.4, '6H', '6e').error) { fail++; console.log('✕ P0.4 の e は定められていないはず'); }
 }
 
-// ---- 推奨公差域クラス（JIS B 0209-1 / ISO 965-1） ----
 {
   const std = (quality, length, pos, d, P) => F.standardThreadClass({ quality, length, pos, d, P });
   const same = (name, r, want) => { n++; const got = r.error ? 'error' : `${r.int}/${r.ext}`; if (got !== want) { fail++; console.log(`✕ ${name}: ${got} ≠ ${want}`); } };
@@ -81,7 +76,6 @@ function thr(d, P, ic, ec) { return F.threadFit({ d, P, int: F.parseThreadClass(
   same('精・S・H/g は推奨表にない', std('fine', 'S', 'Hg'), 'error'); same('粗・N・H/h は推奨表にない', std('coarse', 'N', 'Hh'), 'error');
   same('M8 粗・N・H/g は使える', std('coarse', 'N', 'Hg', 8, 1.25), '7H/8g');
   same('M3 の 8g は定められていない', std('coarse', 'N', 'Hg', 3, 0.5), 'error');
-  // 推奨表の組み合わせはすべて EXT_CLASSES・INT_CLASSES にあり、M10 で計算できる
   for (const q of ['fine', 'medium', 'coarse']) for (const l of F.LENGTHS) for (const p of F.THREAD_POS) {
     const r = std(q, l, p.v); if (r.error) continue;
     n++; if (!F.INT_CLASSES.includes(r.int) || !F.EXT_CLASSES.includes(r.ext)) { fail++; console.log(`✕ ${r.int}/${r.ext} が選択肢にない`); }

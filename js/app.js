@@ -1,24 +1,21 @@
-// 画面処理：入力の読み取り、公差域の図・膜厚のグラフ・組み合わせ一覧、結果の表示、テーマ、オフライン対応
 (function () {
   'use strict';
   const FC = window.FitCalc;
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  // 3 桁区切りで d 桁に丸める
   const fmt = (v, d = 0) => !Number.isFinite(v) ? '―' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d });
   const dOf = v => (Math.abs(v * 10 - Math.round(v * 10)) > 1e-9 ? 2 : Math.abs(v - Math.round(v)) > 1e-9 ? 1 : 0);
-  const fU = v => fmt(v, dOf(v));                                  // µm（整数か 0.5 刻み）
-  const sU = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), dOf(v)); // 符号付き µm
-  const fM = v => fmt(v, 3);                                       // mm
+  const fU = v => fmt(v, dOf(v));
+  const sU = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), dOf(v));
+  const fM = v => fmt(v, 3);
   function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2200); }
-  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境 */ } } };
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
   const KEY = 'fit-calc-inputs';
   const num = s => { const t = String(s ?? '').trim().replace(/[０-９．－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/,/g, ''); return t === '' ? NaN : Number(t); };
   const TYPE_JA = { clearance: 'すきまばめ', transition: '中間ばめ', interference: 'しまりばめ' };
   const TYPE_C = { clearance: '--s1', transition: '--s4', interference: '--s2' };
 
-  // ---- 状態 ----
   const FIT_EX = { D: '25', hl: 'H', hg: '7', sl: 'g', sg: '6', th0: '0', th1: '0', ts0: '10', ts1: '20', creq: '0' };
   const THR_EX = { sel: '8|1.25', d: '', P: '', q: 'medium', len: 'N', fp: 'Hg', ic: '6H', ec: '6g', ti0: '0', ti1: '0', te0: '5', te1: '8', creq: '0' };
   const DEF = { mode: 'fit', fit: { ...FIT_EX, sweep: 's', list: 'hole' }, thr: { ...THR_EX, sweep: 'e', zone: 'shape' } };
@@ -27,7 +24,6 @@
   st.fit = { ...DEF.fit, ...st.fit }; st.thr = { ...DEF.thr, ...st.thr };
   const save = () => store.set(KEY, st);
 
-  // ---- 選択肢 ----
   const opt = (v, t, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`;
   $('fHl').innerHTML = FC.HOLE_LETTERS.map(l => opt(l, l)).join('');
   $('fSl').innerHTML = FC.SHAFT_LETTERS.map(l => opt(l, l)).join('');
@@ -52,7 +48,6 @@
   $('tL').innerHTML = FC.LENGTHS.map(v => opt(v, FC.LENGTH_JA[v])).join('');
   $('tFp').innerHTML = FC.THREAD_POS.map(x => opt(x.v, x.ja)).join('');
 
-  // ---- 入力と状態の対応 ----
   const FIT_IN = { fD: 'D', fHl: 'hl', fHg: 'hg', fSl: 'sl', fSg: 'sg', fTh0: 'th0', fTh1: 'th1', fTs0: 'ts0', fTs1: 'ts1', fCreq: 'creq' };
   const THR_IN = { tSel: 'sel', tD: 'd', tP: 'P', tQ: 'q', tL: 'len', tFp: 'fp', tIc: 'ic', tEc: 'ec', tTi0: 'ti0', tTi1: 'ti1', tTe0: 'te0', tTe1: 'te1', tCreq: 'creq' };
   function fillInputs() {
@@ -67,31 +62,25 @@
     else if (k === 'ic' || k === 'ec') syncStd();
     fillInputs(); save(); render();
   }));
-  // 標準の組み合わせ：精度の区分・はめあい長さ・位置から、めねじとおねじの公差域クラスを決める
-  // 推奨表にある組み合わせか（ねじの寸法は問わない）
   const stdOk = (q, len, fp) => !FC.standardThreadClass({ quality: q, length: len, pos: fp }).error;
   function applyStd() {
     const t = st.thr; if (!t.q) return;
-    // 推奨表にない長さ・位置になったら、使えるものに寄せる（長さは N を、位置は表の順を優先）
     if (!FC.THREAD_POS.some(x => stdOk(t.q, t.len, x.v))) t.len = ['N', 'L', 'S'].find(l => FC.THREAD_POS.some(x => stdOk(t.q, l, x.v)));
     if (!stdOk(t.q, t.len, t.fp)) t.fp = FC.THREAD_POS.find(x => stdOk(t.q, t.len, x.v)).v;
     const r = FC.standardThreadClass({ quality: t.q, length: t.len, pos: t.fp });
     t.ic = r.int; t.ec = r.ext;
   }
-  // 推奨表にない長さ・位置は選べないようにする
   function stdOptions() {
     const t = st.thr;
     [...$('tL').options].forEach(o => { o.disabled = !!t.q && !FC.THREAD_POS.some(x => stdOk(t.q, o.value, x.v)); });
     [...$('tFp').options].forEach(o => { o.disabled = !!t.q && !stdOk(t.q, t.len, o.value); });
   }
-  // めねじ・おねじを直接選んだときは、推奨表の組み合わせにあたればその区分を表示し、なければ「個別に選ぶ」にする
   function syncStd() {
     const t = st.thr, m = FC.findStandardThread(t.ic, t.ec);
     if (t.q) { const r = FC.standardThreadClass({ quality: t.q, length: t.len, pos: t.fp }); if (!r.error && r.int === t.ic && r.ext === t.ec) return; }
     if (m.length) Object.assign(t, { q: m[0].quality, len: m[0].length, fp: m[0].pos }); else t.q = '';
   }
   syncStd();
-  // 選んだ標準の組み合わせの説明（推奨表にない・このねじで定められていない場合はその理由）
   function stdNote(d, P) {
     const t = st.thr, el = $('tStd');
     stdOptions();
@@ -116,7 +105,6 @@
     document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { set(b.dataset.v); save(); render(); }));
     return () => document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get())));
   }
-  // モードのタブ（ヘッダーの nav.tabs。ほかのツールと同じ形）
   const tabBtns = document.querySelectorAll('nav.tabs button');
   tabBtns.forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.tab; save(); render(); window.scrollTo(0, 0); }));
   const tabUpd = () => tabBtns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === st.mode)));
@@ -128,7 +116,6 @@
     segs('tZoneSel', () => st.thr.zone, v => { st.thr.zone = v; })
   ];
 
-  // 膜厚の範囲を読む（空欄は 0、最小 > 最大は誤り）
   function readRange(id0, id1, v0, v1, bad) {
     const a = String(v0).trim() === '' ? 0 : num(v0), b = String(v1).trim() === '' ? a : num(v1);
     if (!(a >= 0)) bad.add(id0); if (!(b >= 0) || b < a) bad.add(id1);
@@ -136,7 +123,6 @@
   }
   function markBad(ids, bad) { ids.forEach(id => $(id).classList.toggle('bad', bad.has(id))); }
 
-  // ---- SVG の共通部品 ----
   const svgOpen = (W, H, label) => `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(label)}" font-family="${esc(css('--f-ui'))}">`;
   function niceTicks(lo, hi, nt = 5) {
     const span = hi - lo || 1, raw = span / nt, p = 10 ** Math.floor(Math.log10(raw));
@@ -145,10 +131,8 @@
     return { t, step: m };
   }
   const NUMF = () => esc(css('--f-num'));
-  // 公差域の箱。z = { up, lo } は塗装後、b = 塗装前。open: 'up' / 'down' は片側が規格で決まっていない
   function zoneBox(Y, x, w, z, b, color, name, side, opt = {}) {
     const ink2 = css('--ink2'), mut = css('--muted'), nf = NUMF();
-    // 四辺のうち、開いた側（規格で決まっていない側）の辺は描かない
     const edges = (top, bot, xx, ww, attr) => {
       let e = `<line x1="${xx}" x2="${xx}" y1="${top}" y2="${bot}" ${attr}/><line x1="${xx + ww}" x2="${xx + ww}" y1="${top}" y2="${bot}" ${attr}/>`;
       if (opt.open !== 'up') e += `<line x1="${xx}" x2="${xx + ww}" y1="${top}" y2="${top}" ${attr}/>`;
@@ -165,7 +149,6 @@
     s += `<rect x="${x}" y="${top}" width="${w}" height="${Math.max(1.5, bot - top)}" fill="${color}" fill-opacity=".28"/>`;
     s += edges(top, bot, x, w, `stroke="${color}" stroke-width="2"`);
     if (opt.open) {
-      // 開いた側は矢印で続くことを示す
       const yy = opt.open === 'up' ? top + 12 : bot - 12, dy = opt.open === 'up' ? -6 : 6;
       s += `<path d="M${x + w / 2 - 6} ${yy} L${x + w / 2} ${yy + dy} L${x + w / 2 + 6} ${yy}" fill="none" stroke="${color}" stroke-width="2"/>`;
     }
@@ -175,9 +158,7 @@
     if (name) s += `<text x="${x + w / 2}" y="${(top + bot) / 2 + 4}" font-size="12" font-weight="700" fill="${css('--ink')}" text-anchor="middle" font-family="${nf}">${esc(name)}</text>`;
     return s;
   }
-  // 最小すきまの帯（穴の下端と軸の上端の間）
   function gapBand(Y, xa, xb, x0, x1, holeLo, shaftUp, cmin, bad, label) {
-    // xa〜xb：両列の外側の端、x0〜x1：列の間
     const y1 = Y(holeLo), y2 = Y(shaftUp), nf = NUMF(), halo = `paint-order="stroke" stroke="${css('--surface')}" stroke-width="4" stroke-linejoin="round"`;
     const top = Math.min(y1, y2), h = Math.abs(y1 - y2), xm = (x0 + x1) / 2;
     let s = '';
@@ -202,7 +183,6 @@
     return s;
   }
 
-  // 膜厚を横軸にしたすきまのグラフ。k = 膜厚が直径に効く倍率
   function drawSweep(el, o) {
     const W = el.clientWidth && el.clientWidth < 480 ? 420 : 560, H = 260, L = 56, R = 14, T = 18, Bm = 34;
     const base0 = o.cmin0 - o.k * o.otherMax, base1 = o.cmax0 - o.k * o.otherMin;
@@ -216,7 +196,6 @@
     const ink2 = css('--ink2'), mut = css('--muted'), nf = NUMF();
     let s = svgOpen(W, H, '膜厚とすきまのグラフ');
     s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - Bm}" fill="${css('--surface')}" stroke="${css('--line')}"/>`;
-    // 干渉する側（残したいすきま未満）を淡く塗る
     s += `<rect x="${L}" y="${Y(o.creq)}" width="${W - L - R}" height="${Math.max(0, Y(lo) - Y(o.creq))}" fill="${css('--ng-weak')}" fill-opacity=".6"/>`;
     if (o.range[1] > 0) s += `<rect x="${X(o.range[0])}" y="${T}" width="${Math.max(2, X(o.range[1]) - X(o.range[0]))}" height="${H - T - Bm}" fill="${css('--accent-weak')}" fill-opacity=".9"/>`;
     s += yAxis(Y, lo, hi, L, W, R, 'µm');
@@ -226,7 +205,6 @@
     s += `<path d="M${X(0)} ${Y(lineMax(0))} L${X(xmax)} ${Y(lineMax(xmax))} L${X(xmax)} ${Y(lineMin(xmax))} L${X(0)} ${Y(lineMin(0))} Z" fill="${css('--s1')}" fill-opacity=".08"/>`;
     s += `<line x1="${X(0)}" y1="${Y(lineMax(0))}" x2="${X(xmax)}" y2="${Y(lineMax(xmax))}" stroke="${css('--s1')}" stroke-width="2.2"/>`;
     s += `<line x1="${X(0)}" y1="${Y(lineMin(0))}" x2="${X(xmax)}" y2="${Y(lineMin(xmax))}" stroke="${css('--s2')}" stroke-width="2.4"/>`;
-    // 塗れる上限の点
     if (tCross >= 0 && tCross <= xmax) {
       const x = X(tCross), y = Y(o.creq);
       s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - Bm}" stroke="${mut}" stroke-dasharray="4 3"/><circle cx="${x}" cy="${y}" r="4.5" fill="${css('--surface')}" stroke="${css('--s2')}" stroke-width="2.2"/>`;
@@ -238,10 +216,8 @@
     el.innerHTML = s + '</svg>';
   }
 
-  // ================= はめあい =================
   let fitRes = null; const fCopy = [];
   function fitAlt(D, hole, shaft, coat, creq) {
-    // 同じ等級で、塗装後も残したいすきまが取れる軸（穴固定）を h → c の向きに探す
     const order = ['h', 'g', 'f', 'e', 'd', 'c'];
     const from = order.indexOf(shaft.letter);
     for (const l of order.slice(from + 1)) {
@@ -268,7 +244,6 @@
       return;
     }
     const r = fitRes, coated = r.coat.h[1] > 0 || r.coat.s[1] > 0;
-    // 主な数値
     const intended = r.bare.cmin >= creq;
     const kpi = [
       ['最小すきま' + (coated ? '（塗装後）' : ''), r.coated.cmin >= 0 ? fU(r.coated.cmin) : `−${fU(-r.coated.cmin)}`, 'µm', r.coated.cmin < creq && intended ? 'ng' : ''],
@@ -284,7 +259,6 @@
     });
     drawFitList(D, hole, shaft, coat, creq);
 
-    // 結果の表
     const H = r.hole, S = r.shaft;
     let h = '<table class="res"><thead><tr><th></th><th>上の許容差</th><th>下の許容差</th><th>最大寸法</th><th>最小寸法</th></tr></thead><tbody>';
     const zrow = (t, z, sub) => { h += `<tr><th>${esc(t)}<small>${esc(sub)}</small></th><td>${esc(sU(z.up))}<span class="u">µm</span></td><td>${esc(sU(z.lo))}<span class="u">µm</span></td><td>${esc(fM(D + z.up / 1000))}</td><td>${esc(fM(D + z.lo / 1000))}</td></tr>`; fCopy.push([t, sU(z.up).replace('−', '-'), sU(z.lo).replace('−', '-'), (D + z.up / 1000).toFixed(3), (D + z.lo / 1000).toFixed(3)]); };
@@ -308,7 +282,6 @@
     $('fRes').innerHTML = h;
     fCopy.unshift(['基準寸法', String(D), 'mm'], ['はめあい', `${H.name}/${S.name}`, ''], ['穴の膜厚', `${r.coat.h[0]}〜${r.coat.h[1]}`, 'µm'], ['軸の膜厚', `${r.coat.s[0]}〜${r.coat.s[1]}`, 'µm'], ['残したいすきま', String(creq), 'µm']);
 
-    // 注意と判定の理由
     if (intended && r.coated.cmin < creq) {
       const alt = fitAlt(D, hole, shaft, coat, creq);
       msgs.push(['err', `× 膜厚が最大の部品どうしを組むと、直径で${fU(creq - r.coated.cmin)} µm ${creq > 0 ? '残したいすきまに足りません' : '干渉します'}。軸の膜厚を${fU(Math.max(0, r.allowShaft))} µm以下にするか、${alt ? `同じ${shaft.grade}級の${alt.shaft.name}（塗装後の最小すきま${fU(alt.coated.cmin)} µm）のように軸を細くする` : '軸の公差域を細い側に変える'}か、塗装前の穴を大きくしてください。`]);
@@ -382,7 +355,6 @@
     }));
   }
 
-  // ================= ねじ =================
   let thrRes = null; const tCopy = [];
   function readThread(bad) {
     const t = st.thr;
@@ -426,7 +398,6 @@
     });
     drawThrList(d, P, ic, coat, creq, ec);
 
-    // 結果の表（寸法は mm）
     const I = r.int, E = r.ext;
     let h = `<table class="res"><thead><tr><th>${esc(name)}</th><th>最大</th><th>最小</th><th>公差</th></tr></thead><tbody>`;
     const lrow = (t2, mx, mn, tol, sub) => { h += `<tr><th>${esc(t2)}${sub ? `<small>${esc(sub)}</small>` : ''}</th><td>${mx == null ? '―' : esc(fM(mx))}</td><td>${mn == null ? '―' : esc(fM(mn))}</td><td>${tol == null ? '―' : esc(fU(tol))}<span class="u">${tol == null ? '' : 'µm'}</span></td></tr>`; tCopy.push([t2, mx == null ? '' : mx.toFixed(3), mn == null ? '' : mn.toFixed(3), tol == null ? '' : String(tol)]); };
@@ -454,7 +425,6 @@
     tCopy.unshift(['ねじ', name, ''], ['公差域クラス', `${I.name}/${E.name}`, ''], ['めねじの膜厚', `${r.coat.i[0]}〜${r.coat.i[1]}`, 'µm'], ['おねじの膜厚', `${r.coat.e[0]}〜${r.coat.e[1]}`, 'µm']);
 
     if (r.coated.cmin < creq) {
-      // 同じ有効径の等級で、塗装後も組める位置を探す
       const alt = ['g', 'f', 'e'].map(pos => ({ pos, r: FC.threadFit({ d, P, int: ic, ext: { pos, g2: ec.g2, gd: ec.gd }, coat, creq }) }))
         .find(x => !x.r.error && x.r.coated.cmin >= creq && x.pos !== ec.pos && 'hgfe'.indexOf(x.pos) > 'hgfe'.indexOf(ec.pos));
       msgs.push(['err', `× 膜厚が最大のねじどうしを組むと、有効径で${fU(creq - r.coated.cmin)} µm ${creq > 0 ? '残したいすきまに足りません' : '干渉し、ねじ込めないかゲージが通りません'}。おねじの膜厚を${fU(Math.max(0, r.allowExt))} µm以下にするか、${alt ? `${alt.r.ext.name}（塗装後の最小すきま${fU(alt.r.coated.cmin)} µm）のようにめっき・塗装の分だけ細く仕上げた公差域を使う` : 'めっき・塗装の前のねじを、膜厚の4倍だけ有効径を小さく仕上げる'}か、ねじ部をマスキングしてください。`]);
@@ -479,8 +449,7 @@
     const el = $('tZone');
     const W = el.clientWidth && el.clientWidth < 480 ? 400 : 600, Hh = 320, L = 56, R = 10, T = 24, Bm = 40;
     const I = r.int, E = r.ext, [ti0, ti1] = r.coat.i, [te0, te1] = r.coat.e;
-    const rootMax = Math.round(E.es - (r.D1 - r.d3) * 1000); // 内径の基準から見たおねじの谷径の最大（参考値なので µm に丸める）
-    // 3 つの径：外径（基準 d）・有効径（基準 d2）・内径（基準 D1）
+    const rootMax = Math.round(E.es - (r.D1 - r.d3) * 1000);
     const G = [
       { t: '外径', i: { up: null, lo: I.EI }, ic: { up: null, lo: I.EI - 2 * ti1 }, e: { up: E.es, lo: E.es - E.Td }, ec: { up: E.es + 2 * te1, lo: E.es - E.Td + 2 * te0 }, iOpen: 'up', cmin: r.major.cmin },
       { t: '有効径', i: { up: I.EI + I.TD2, lo: I.EI }, ic: { up: I.EI + I.TD2 - 4 * ti0, lo: I.EI - 4 * ti1 }, e: { up: E.es, lo: E.es - E.Td2 }, ec: { up: E.es + 4 * te1, lo: E.es - E.Td2 + 4 * te0 }, cmin: r.coated.cmin, main: true },
@@ -537,19 +506,16 @@
     el.querySelectorAll('.pick').forEach(g => g.addEventListener('click', () => { st.thr.ec = g.dataset.c; syncStd(); fillInputs(); save(); render(); }));
   }
 
-  // ねじとナットの断面（軸を含む断面）。左は実寸の比率、右の円は 1 つのフランクを拡大した図
-  // 最も組みにくい状態（めねじの有効径が最小・おねじの有効径が最大・膜厚が最大）で描く
-  // 座標は mm。x は軸方向、y は半径方向（有効径の基準の位置を 0、外向きを正）
   function drawThrShape(r, creq) {
     const el = $('tZone');
     const narrow = el.clientWidth && el.clientWidth < 480;
     const W = narrow ? 400 : 600, Hh = narrow ? 270 : 290;
     const P = r.P, H = r.H, tn = Math.tan(Math.PI / 6);
-    const te = r.coat.e[1] / 1000, ti = r.coat.i[1] / 1000;          // 膜厚 [mm]
-    const se = r.ext.es / 2000, si = r.int.EI / 2000;                // 半径方向のずれ [mm]
-    const seL = (r.ext.es - r.ext.Td2) / 2000, siL = (r.int.EI + r.int.TD2) / 2000; // 最小実体
-    const yBc = 3 * H / 8, yBr = -H / 3, yNc = -H / 4, yNr = 3 * H / 8; // 山の頂と谷（基準）
-    const wBr = P / 4 + (H / 3) * tn;                                  // おねじの谷での山の半幅
+    const te = r.coat.e[1] / 1000, ti = r.coat.i[1] / 1000;
+    const se = r.ext.es / 2000, si = r.int.EI / 2000;
+    const seL = (r.ext.es - r.ext.Td2) / 2000, siL = (r.int.EI + r.int.TD2) / 2000;
+    const yBc = 3 * H / 8, yBr = -H / 3, yNc = -H / 4, yNr = 3 * H / 8;
+    const wBr = P / 4 + (H / 3) * tn;
     const k0 = -3, k1 = 5;
     const boltPath = sh => {
       let d = `M${k0 * P - P / 2} ${-1.2 * H}`;
@@ -570,34 +536,26 @@
     const c1 = css('--s1'), c2 = css('--s2'), c3 = css('--s3'), ng = css('--ng'), sf = css('--surface'), ink = css('--ink'), ink2 = css('--ink2'), mut = css('--muted'), nf = NUMF();
     const nsk = 'vector-effect="non-scaling-stroke"';
     const halo = `paint-order="stroke" stroke="${sf}" stroke-width="3.5" stroke-linejoin="round"`;
-    // 部品と膜厚と重なりを描く（mm 座標）。hatch：断面のハッチングを付けるか
     const layers = hatch => {
       let s = '';
-      // 膜厚：輪郭に幅 2t の線を引き、内側の半分を本体の塗りで隠す
       if (ti > 0) s += `<path d="${nP}" fill="none" stroke="${c3}" stroke-opacity=".75" stroke-width="${2 * ti}" stroke-linejoin="miter"/>`;
       if (te > 0) s += `<path d="${bP}" fill="none" stroke="${c3}" stroke-opacity=".75" stroke-width="${2 * te}" stroke-linejoin="miter"/>`;
       s += `<path d="${nP}" fill="${sf}"/><path d="${nP}" fill="${hatch ? 'url(#fcHatchN)' : c1}" fill-opacity="${hatch ? 1 : .22}" stroke="${c1}" stroke-width="1.6" ${nsk}/>`;
       s += `<path d="${bP}" fill="${sf}"/><path d="${bP}" fill="${hatch ? 'url(#fcHatchB)' : c2}" fill-opacity="${hatch ? 1 : .22}" stroke="${c2}" stroke-width="1.6" ${nsk}/>`;
-      // 重なり（干渉）：おねじ（膜厚込み）の形で切り抜いたナット（膜厚込み）を赤で塗る
       s += `<path d="${nP}" fill="${ng}" stroke="${ng}" stroke-width="${2 * ti}" fill-opacity=".9" stroke-opacity=".9" mask="url(#fcMaskB)"/>`;
-      // 最小実体の輪郭（有効径が公差の反対側の端のとき）
       s += `<path d="${nL}" fill="none" stroke="${c1}" stroke-width="1" stroke-dasharray="4 3" ${nsk}/><path d="${bL}" fill="none" stroke="${c2}" stroke-width="1" stroke-dasharray="4 3" ${nsk}/>`;
-      // 有効径の基準の位置
       s += `<line x1="${k0 * P}" x2="${k1 * P}" y1="0" y2="0" stroke="${ink2}" stroke-width="1" stroke-dasharray="7 3 1.5 3" ${nsk}/>`;
       return s;
     };
 
-    // ---- 配置 ----
-    const sx0 = 8, sx1 = narrow ? 250 : 380, sy0 = 26, sy1 = Hh - 26;   // 断面図の枠（px）
-    const xa = -0.55 * P, xb = 1.75 * P, ya = -0.62 * H, yb = 0.78 * H; // 見せる範囲（mm）
+    const sx0 = 8, sx1 = narrow ? 250 : 380, sy0 = 26, sy1 = Hh - 26;
+    const xa = -0.55 * P, xb = 1.75 * P, ya = -0.62 * H, yb = 0.78 * H;
     const sc = Math.min((sx1 - sx0) / (xb - xa), (sy1 - sy0) / (yb - ya));
     const ox = sx0 + ((sx1 - sx0) - (xb - xa) * sc) / 2 - xa * sc, oy = sy0 + ((sy1 - sy0) - (yb - ya) * sc) / 2 + yb * sc;
     const T = `translate(${ox} ${oy}) scale(${sc} ${-sc})`;
     const toPx = (x, y) => [ox + x * sc, oy - y * sc];
 
-    // 拡大の中心：おねじの山 0 の右のフランクが有効径の基準を横切る点
     const fx = P / 4, fy = 0;
-    // 拡大の半径（mm）：フランクのずれと膜厚がちょうど収まる大きさ
     const feat = Math.max(Math.abs(r.ext.es) / 4 + r.coat.e[1], r.int.EI / 4 + r.coat.i[1], Math.abs(r.coated.cmin) / 4, 4) / 1000;
     const Rz = feat * 3.2;
     const zr = narrow ? 66 : 92, zcx = narrow ? W - zr - 10 : W - zr - 28, zcy = Hh / 2 - 6;
@@ -605,7 +563,6 @@
     const TZ = `translate(${zcx - fx * zs} ${zcy + fy * zs}) scale(${zs} ${-zs})`;
 
     let s = svgOpen(W, Hh, 'ねじとナットの断面の図') + arrowDef();
-    // 定義：ハッチング、切り抜き、重なりのマスク（すべて mm 座標）
     const hs = P / 14;
     s += `<defs>
       <pattern id="fcHatchN" patternUnits="userSpaceOnUse" width="${hs}" height="${hs}" patternTransform="rotate(45)"><rect width="${hs}" height="${hs}" fill="${c1}" fill-opacity=".14"/><line x1="0" y1="0" x2="0" y2="${hs}" stroke="${c1}" stroke-opacity=".55" stroke-width="${hs * 0.12}"/></pattern>
@@ -614,7 +571,6 @@
       <clipPath id="fcClipS" clipPathUnits="userSpaceOnUse"><rect x="${xa}" y="${ya}" width="${xb - xa}" height="${yb - ya}"/></clipPath>
       <clipPath id="fcClipZ" clipPathUnits="userSpaceOnUse"><circle cx="${fx}" cy="${fy}" r="${Rz}"/></clipPath>
     </defs>`;
-    // 断面図
     const [bx0, by0] = toPx(xa, yb), [bx1, by1] = toPx(xb, ya);
     s += `<rect x="${bx0}" y="${by0}" width="${bx1 - bx0}" height="${by1 - by0}" fill="${sf}" stroke="${css('--line')}"/>`;
     s += `<g transform="${T}"><g clip-path="url(#fcClipS)">${layers(true)}</g></g>`;
@@ -623,35 +579,28 @@
     const [lx, ly] = toPx(xa, 0);
     s += `<text x="${lx + 6}" y="${ly - 5}" font-size="10.5" fill="${ink2}" ${halo}>有効径（基準）</text>`;
     s += `<text x="${bx0}" y="${by0 - 8}" font-size="10.5" fill="${mut}">軸を含む断面（P ${esc(fmt(P, P % 1 ? 2 : 0))} mm、実寸の比率）</text>`;
-    // 拡大の目印と引出線
     const [px, py] = toPx(fx, fy), pr = Math.max(7, Rz * sc);
     const ang = Math.atan2(zcy - py, zcx - px);
     s += `<circle cx="${px}" cy="${py}" r="${pr}" fill="none" stroke="${ink}" stroke-width="1.4"/>`;
     s += `<line x1="${px + pr * Math.cos(ang)}" y1="${py + pr * Math.sin(ang)}" x2="${zcx - zr * Math.cos(ang)}" y2="${zcy - zr * Math.sin(ang)}" stroke="${ink}" stroke-width="1" stroke-dasharray="3 3"/>`;
-    // 拡大図
     s += `<circle cx="${zcx}" cy="${zcy}" r="${zr}" fill="${sf}"/>`;
     s += `<g transform="${TZ}"><g clip-path="url(#fcClipZ)">${layers(false)}`;
-    // 基準のフランクの線（膜厚・寸法差がないときの位置）
     const fl = (x0, y0, sgn) => `<line x1="${x0 - sgn * 2 * Rz * tn}" y1="${y0 - 2 * Rz}" x2="${x0 + sgn * 2 * Rz * tn}" y2="${y0 + 2 * Rz}" stroke="${mut}" stroke-width="1" stroke-dasharray="2 3" ${nsk}/>`;
     s += fl(P / 4, 0, -1) + `</g></g>`;
     s += `<circle cx="${zcx}" cy="${zcy}" r="${zr}" fill="none" stroke="${ink}" stroke-width="1.6"/>`;
-    // 拡大図の中の名前
     const zp = (x, y) => [zcx + (x - fx) * zs, zcy - (y - fy) * zs];
     const [nx, ny] = zp(fx + 0.5 * Rz, fy + 0.42 * Rz), [bx2, by2] = zp(fx - 0.5 * Rz, fy - 0.12 * Rz);
     s += `<text x="${nx}" y="${ny}" font-size="11.5" font-weight="700" fill="${ink}" text-anchor="middle" ${halo}>ナット</text><text x="${bx2}" y="${by2}" font-size="11.5" font-weight="700" fill="${ink}" text-anchor="middle" ${halo}>ボルト</text>`;
-    // 目盛（µm）
     const barUm = [1, 2, 5, 10, 20, 50, 100].find(v => v / 1000 * zs >= zr * 0.35) || 100;
     const bw = barUm / 1000 * zs, bx = zcx - bw / 2, by = zcy + zr - 16;
     s += `<line x1="${bx}" x2="${bx + bw}" y1="${by}" y2="${by}" stroke="${ink}" stroke-width="2"/><line x1="${bx}" x2="${bx}" y1="${by - 4}" y2="${by + 4}" stroke="${ink}"/><line x1="${bx + bw}" x2="${bx + bw}" y1="${by - 4}" y2="${by + 4}" stroke="${ink}"/>`;
     s += `<text x="${zcx}" y="${by - 6}" font-size="10.5" fill="${ink}" text-anchor="middle" font-family="${nf}" ${halo}>${barUm} µm</text>`;
     s += `<text x="${zcx}" y="${zcy - zr - 8}" font-size="11" fill="${ink2}" text-anchor="middle">フランクを拡大（×${esc(fmt(mag, 0))}）</text>`;
-    // フランクのすきま（法線方向）= 有効径のすきま ÷ 4
     const g = r.coated.cmin / 4, bad = r.coated.cmin < creq;
     s += `<text x="${zcx}" y="${zcy + zr + 18}" font-size="12" font-weight="700" fill="${bad ? ng : ink}" text-anchor="middle">${esc(g < 0 ? `✕ フランクが${fU(-g)} µm重なる` : `フランクのすきま${fU(g)} µm`)}</text>`;
     el.innerHTML = s + '</svg>';
   }
 
-  // ねじの図の切り替え
   function drawThrFigure(r, creq) {
     const shape = st.thr.zone === 'shape' || !st.thr.zone;
     $('tFigTitle').textContent = shape ? 'ねじとナットの断面' : '公差域の図';
@@ -664,21 +613,17 @@
     if (shape) drawThrShape(r, creq); else drawThrZone(r, creq);
   }
 
-  // 計算のしかたの図：フランク面の膜厚 t で、山が半径方向に 2t 太り、有効径が 4t 変わる
   function drawHowto() {
     const W = 460, H = 200, ink = css('--ink'), ink2 = css('--ink2'), c2 = css('--s2'), mut = css('--muted'), nf = NUMF();
     const tn = Math.tan(Math.PI / 6), base = 170, top = 60, x0 = 60;
-    const xt = x0 + (base - top) * tn, xr = xt + (base - top) * tn, t = 12; // t は誇張した膜厚
+    const xt = x0 + (base - top) * tn, xr = xt + (base - top) * tn, t = 12;
     let s = svgOpen(W, H, '膜厚と有効径の関係の図') + arrowDef();
-    // 塗装後の山（元の山を半径方向に 2t ずらした形）
     s += `<polygon points="${x0 - 2 * t * tn},${base} ${xt},${top - 2 * t} ${xr + 2 * t * tn},${base}" fill="${c2}" fill-opacity=".3" stroke="${c2}" stroke-width="1.5"/>`;
     s += `<polygon points="${x0},${base} ${xt},${top} ${xr},${base}" fill="${css('--surface')}" stroke="${ink}" stroke-width="1.6"/>`;
     s += `<line x1="${x0 - 40}" x2="${xr + 40}" y1="${base}" y2="${base}" stroke="${mut}"/>`;
-    // 法線方向の t（左のフランクの中ほど）
     const ym = (base + top) / 2, xm = x0 + (base - ym) * tn, nx = -Math.cos(Math.PI / 6), ny = -Math.sin(Math.PI / 6);
     s += `<line x1="${xm}" y1="${ym}" x2="${xm + t * nx}" y2="${ym + t * ny}" stroke="${ink}" stroke-width="1.3"/>`;
     s += `<text x="${xm + t * nx - 5}" y="${ym + t * ny + 2}" font-size="13" fill="${ink}" text-anchor="end" font-family="${nf}">t</text>`;
-    // 半径方向の 2t（頂の右）
     const xd = xt + 26;
     s += `<line x1="${xt + 4}" x2="${xd + 6}" y1="${top}" y2="${top}" stroke="${mut}"/><line x1="${xt + 4}" x2="${xd + 6}" y1="${top - 2 * t}" y2="${top - 2 * t}" stroke="${mut}"/>`;
     s += `<line x1="${xd}" x2="${xd}" y1="${top - 2 * t + 1}" y2="${top - 1}" stroke="${ink}" stroke-width="1.2" marker-start="url(#ar)" marker-end="url(#ar)"/>`;
@@ -693,7 +638,6 @@
     s += `<text x="${tx}" y="150" font-size="11" fill="${ink2}">平行部のはめあいも2t</text>`;
     $('howtoFig').innerHTML = s + '</svg>';
   }
-  // ---- 表示の切り替え ----
   function render() {
     segUpd.forEach(f => f());
     if (!['fit', 'thr', 'explain'].includes(st.mode)) st.mode = 'fit';
@@ -709,14 +653,13 @@
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
     function fallback() {
       const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
-      let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* 失敗 */ }
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
       ta.remove(); toast(ok ? 'コピーしました。Excelに貼り付けられます' : 'コピーできませんでした。表を選んでコピーしてください');
     }
   }
   $('fCopy').addEventListener('click', () => copyRows(fCopy));
   $('tCopy').addEventListener('click', () => copyRows(tCopy));
 
-  // ---- テーマ（QC Workbench の全ツールで共通のキー） ----
   const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: '表示：自動', light: '表示：ライト', dark: '表示：ダーク' }, THEME_KEY = 'qc-workbench-theme';
   const readTheme = () => { try { const t = localStorage.getItem(THEME_KEY); return THEMES.includes(t) ? t : 'auto'; } catch (e) { return 'auto'; } };
   let theme = readTheme();
@@ -726,21 +669,18 @@
   }
   $('themeBtn').addEventListener('click', () => {
     theme = THEMES[(THEMES.indexOf(theme) + 1) % 3];
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* 保存できない環境 */ }
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { }
     applyTheme(theme);
   });
   window.addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === null) { theme = readTheme(); applyTheme(theme); } });
   applyTheme(theme);
-  // テーマが変わったら図の色を描き直す
   new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => render());
   let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
 
-  // ---- 初期表示 ----
   fillInputs(); render();
 
-  // ---- オフライン対応 ----
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').then(reg => {
@@ -748,7 +688,7 @@
           const w = reg.installing; if (!w) return;
           w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('新しい版を取り込みました。開き直すと反映されます'); });
         });
-      }).catch(() => { /* 登録できない環境 */ });
+      }).catch(() => { });
     });
   }
 })();

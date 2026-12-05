@@ -41,3 +41,36 @@ node tests/test.js    # 不一致があれば終了コード 1
 - **ねじとナットの断面**（`drawThrShape`）：mm 座標で ISO 68-1 の基準山形（おねじの頂 3H/8・谷 d3、めねじの頂 D1・谷 D）を作り、有効径の寸法許容差の半分だけ半径方向にずらす。膜厚は輪郭に幅 2t の線を引いて内側の半分を本体の塗りで隠す（法線方向に t 太る）。重なりは、膜厚込みのボルトの形をマスクにして、膜厚込みのナットを赤で塗る。拡大図は同じ図形を一様に拡大して描くので、形はゆがまない
 - **入力の保存**：localStorage のキー `fit-calc-inputs`。読み書きはすべて try/catch で囲み、保存できない環境でも動きます
 - **テーマ**：QC Workbench の全ツールで共通のキー `qc-workbench-theme`
+
+## ツールの使い方
+
+### `tools/screenshots.py`
+
+- README 用のスクリーンショットを撮り直す（docs/screenshots/ に保存）
+
+```
+pip install playwright && python -m playwright install chromium
+npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開したフォルダを FONT_DIR に置く
+python -m http.server 8765   （リポジトリのルートで起動しておく）
+python tools/screenshots.py [FONT_DIR]
+```
+
+- あわせて SNS 共有用の og.png（1200×630、地の色 #1d5c96）をリポジトリのルートに作る
+- 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を手元のフォントで返す
+
+## コードの根拠（規格・資料）
+
+コードの各所が依っている規格・表・資料。`` の中はその根拠を使う宣言。
+
+### `js/fit.js`
+
+- `(function (root) {`：はめあい（ISO 286 / JIS B 0401）とメートルねじ（ISO 965-1 / JIS B 0209-1）の計算。Node でも読み込み可
+- `const B = [0, 3, 6, 10, 14, 18, 24, 30, 40, 50, 65, 80, 100, 120, 140,`：================= ISO 286 =================
+- `const T_FD = {`：================= ISO 965-1 =================
+- `const T_FD = {`：表 1：基礎となる寸法許容差 [µm]（ピッチごと）。e・f・g は es（負）、G は EI（正）
+- `const T_TD1 = {`：表 2：めねじの内径の公差 TD1 [µm]（4〜8 級）
+- `const T_TD = {`：表 3：おねじの外径の公差 Td [µm]（4 / 6 / 8 級）
+- `const D_RANGES = [[1.5, 2.8], [2.8, 5.6], [5.6, 11.2], [11.2, 22.4], [`：表 4・5：有効径の公差。呼び径の区分ごと、ピッチごと。めねじ TD2（4〜8 級）、おねじ Td2（3〜9 級）
+- `const COARSE = [[1.6, 0.35], [2, 0.4], [2.5, 0.45], [3, 0.5], [3.5, 0.`：選べるねじ（ISO 261 / JIS B 0205 の並目と、よく使う細目）
+- `const THREAD_REC = {`：JIS B 0209-1（ISO 965-1）の推奨公差域クラス。精度の区分 × はめあい長さ（S / N / L の順）
+- `const major = { cmin: I.EI - E.es - 2 * ti1 - 2 * te1 };`：外径（おねじの山とめねじの谷）：めねじの谷径の最小は d + EI（ISO 965 では最大を定めない）
