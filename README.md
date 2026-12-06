@@ -1,16 +1,36 @@
-# はめあい・ねじ公差計算機（fit-calc）
+<div align="center">
 
-はめあい（穴と軸）とメートルねじ（めねじとおねじ）の公差域を図にして、すきま・しめしろを求める Web ツールです。塗装やめっきの膜厚を入れると、組んだときに何 µm 干渉するか、膜厚を何 µm まで入れてよいかを出します。
+<img src="icons/icon-512.png" width="112" alt="">
 
-**https://kotaooka.github.io/fit-calc/**
+<h1>はめあい・ねじ公差計算機（fit-calc）</h1>
+
+<p><b>はめあい（穴と軸）とメートルねじ（めねじとおねじ）の公差域を図にして、すきま・しめしろを求める Web ツールです。</b><br>
+塗装やめっきの膜厚を入れると、組んだときに何 µm 干渉するか、膜厚を何 µm まで入れてよいかを出します。</p>
+
+<p>
+<a href="https://kotaooka.github.io/fit-calc/"><b>Web 版を開く</b></a> ·
+<a href="https://kotaooka.github.io/qc-workbench/"><b>QC Workbench</b></a> ·
+<a href="#できること"><b>できること</b></a> ·
+<a href="#計算の検証"><b>計算の検証</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/fit-calc/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/kotaooka/fit-calc/test.yml?branch=main&style=flat&label=tests" alt="tests"></a>
+<img src="https://img.shields.io/badge/PWA-offline-1d5c96?style=flat" alt="PWA offline">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/fit-calc?style=flat&color=1d5c96" alt="License"></a>
+</p>
+
+<p>
+<img src="docs/screenshots/main.png" width="800" alt="はめあいの画面">
+</p>
+
+</div>
 
 - インストールは不要で、ブラウザで開くだけで使えます
 - **入力したデータやファイルは、この端末の外に送りません**。計算はすべてブラウザの中で行います
 - 画面の字体（BIZ UDPゴシック・IBM Plex Mono）は Google Fonts から読み込むため、開いたときに Google のサーバーへ接続します
 - 入力した値はこの端末のブラウザに自動で保存し、次に開いたときに続きから使えます
 - 一度開けば**オフラインでも動きます**。スマートフォンやPC にアプリとして追加することもできます
-
-![はめあいの画面](docs/screenshots/main.png)
 
 ## できること
 
