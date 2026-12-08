@@ -7,6 +7,13 @@ NAME = ["はめあい・ねじ", "公差計算機"]
 SUBTITLE = ["公差域を図にして、すきま・", "しめしろと許容膜厚を求める"]
 CHIPS = [["JIS B 0401", "JIS B 0209"], ["すきま / しめしろ", "許容膜厚"]]
 FIG_W = 400
+EN = "--en" in sys.argv
+if EN:
+    sys.argv.remove("--en")
+    OUT = "og-en.png"
+    NAME = ["Fit and Thread", "Tolerance", "Calculator"]
+    SUBTITLE = ["Shows tolerance zones and finds", "clearance and allowable coating"]
+    CHIPS = [["ISO 286", "ISO 965"], ["Clearance", "Coating limit"]]
 
 
 def figure(d, font):
