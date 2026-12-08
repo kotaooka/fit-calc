@@ -1,9 +1,15 @@
 (function (root) {
   'use strict';
+  // 画面の文は I18N.t（js/i18n.js）で訳す。Node や i18n.js の無いところでは日本語のまま {0} に値を差し込む
+  function t(s) {
+    const args = Array.prototype.slice.call(arguments, 1);
+    if (root.I18N && root.I18N.t) return root.I18N.t.apply(null, arguments);
+    return s.replace(/\{(\d+)\}/g, (m, i) => (args[i] === undefined ? m : String(args[i])));
+  }
 
   const B = [0, 3, 6, 10, 14, 18, 24, 30, 40, 50, 65, 80, 100, 120, 140, 160, 180, 200, 225, 250, 280, 315, 355, 400, 450, 500];
   const MAIN = [0, 1, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 11, 11, 12, 12];
-  const RANGE_LABEL = i => `${B[i]}を超え${B[i + 1]}以下`;
+  const RANGE_LABEL = i => t('{0}を超え{1}以下', B[i], B[i + 1]);
 
   const IT = {
     1: [0.8, 1, 1, 1.2, 1.5, 1.5, 2, 2.5, 3.5, 4.5, 6, 7, 8],
@@ -70,13 +76,13 @@
 
   function tolZone(letter, grade, D) {
     const i = rangeIndex(D);
-    if (i < 0) return { error: '基準寸法は0を超え500 mm以下で入れてください。' };
-    if (!IT[grade]) return { error: `公差等級IT${grade}は扱っていません（IT1〜IT16）。` };
+    if (i < 0) return { error: t('基準寸法は0を超え500 mm以下で入れてください。') };
+    if (!IT[grade]) return { error: t('公差等級IT{0}は扱っていません（IT1〜IT16）。', grade) };
     const it = IT[grade][MAIN[i]];
     const hole = letter === letter.toUpperCase();
     const l = letter.toLowerCase();
     const name = `${letter}${grade}`;
-    const na = why => ({ error: `${name}は${RANGE_LABEL(i)} mmでは${why || '規格に値がありません'}。` });
+    const na = msg => ({ error: t(msg || '{0}は{1} mmでは規格に値がありません。', name, RANGE_LABEL(i)) });
     let up, lo;
     if (l === 'js') { up = it / 2; lo = -it / 2; }
     else if (!hole) {
@@ -84,18 +90,18 @@
         if (grade === 5 || grade === 6) lo = J_EI[56][i];
         else if (grade === 7) lo = J_EI[7][i];
         else if (grade === 8 && i === 0) lo = -6;
-        else return na('定められていません（jは5〜7級、8級は3 mm以下）');
+        else return na('{0}は{1} mmでは定められていません（jは5〜7級、8級は3 mm以下）。');
         up = lo + it;
       } else if (l === 'k') { lo = grade >= 4 && grade <= 7 ? K_EI[i] : 0; up = lo + it; }
       else {
         const fd = SHAFT_FD[l];
-        if (!fd) return { error: `${name}は扱っていません。` };
+        if (!fd) return { error: t('{0}は扱っていません。', name) };
         if (fd[i] == null) return na();
         if ('cdefgh'.includes(l)) { up = fd[i]; lo = up - it; } else { lo = fd[i]; up = lo + it; }
       }
     } else {
       if (l === 'j') {
-        if (!J_ES[grade]) return na('定められていません（Jは6〜8級）');
+        if (!J_ES[grade]) return na('{0}は{1} mmでは定められていません（Jは6〜8級）。');
         up = J_ES[grade][i]; lo = up - it;
       } else if ('cdefgh'.includes(l)) { lo = -SHAFT_FD[l][i]; up = lo + it; }
       else if (l === 'k') {
@@ -109,7 +115,7 @@
         lo = up - it;
       } else {
         const fd = SHAFT_FD[l];
-        if (!fd) return { error: `${name}は扱っていません。` };
+        if (!fd) return { error: t('{0}は扱っていません。', name) };
         if (fd[i] == null) return na();
         up = grade <= 7 ? -fd[i] + delta(i, grade) : -fd[i];
         lo = up - it;
@@ -125,8 +131,8 @@
     const H = tolZone(hole.letter, hole.grade, D), S = tolZone(shaft.letter, shaft.grade, D);
     if (H.error) return { error: H.error };
     if (S.error) return { error: S.error };
-    if (!H.hole) return { error: '穴の公差域クラスは大文字で入れてください（例：H7）。' };
-    if (S.hole) return { error: '軸の公差域クラスは小文字で入れてください（例：g6）。' };
+    if (!H.hole) return { error: t('穴の公差域クラスは大文字で入れてください（例：H7）。') };
+    if (S.hole) return { error: t('軸の公差域クラスは小文字で入れてください（例：g6）。') };
     const [th0, th1] = coat.h || [0, 0], [ts0, ts1] = coat.s || [0, 0];
     const bare = { cmax: H.up - S.lo, cmin: H.lo - S.up };
     const coated = { cmax: (H.up - 2 * th0) - (S.lo + 2 * ts0), cmin: (H.lo - 2 * th1) - (S.up + 2 * ts1) };
@@ -222,16 +228,17 @@
 
   function standardThreadClass({ quality, length = 'N', pos = 'Hg', d, P }) {
     const q = THREAD_REC.int[quality], li = LENGTHS.indexOf(length), tp = THREAD_POS.find(x => x.v === pos);
-    if (!q || li < 0 || !tp) return { error: '精度の区分・はめあい長さ・位置の指定が正しくありません。' };
+    if (!q || li < 0 || !tp) return { error: t('精度の区分・はめあい長さ・位置の指定が正しくありません。') };
     const ic = q[tp.ip][li], ec = THREAD_REC.ext[quality][tp.ep][li];
-    const lab = `${QUALITY_JA[quality]}・${LENGTH_JA[length]}`;
+    const lab = t('{0}・{1}', t(QUALITY_JA[quality]), t(LENGTH_JA[length]));
     if (!ic || !ec) {
-      const miss = [!ic && `めねじの${tp.ip}`, !ec && `おねじの${tp.ep}`].filter(Boolean).join('・');
-      return { error: `${lab}では${miss}は推奨されていません（JIS B 0209-1の推奨公差域クラス）。`, int: ic, ext: ec };
+      const msg = !ic && !ec ? '{0}ではめねじの{1}・おねじの{2}は推奨されていません（JIS B 0209-1の推奨公差域クラス）。'
+        : !ic ? '{0}ではめねじの{1}は推奨されていません（JIS B 0209-1の推奨公差域クラス）。' : '{0}ではおねじの{2}は推奨されていません（JIS B 0209-1の推奨公差域クラス）。';
+      return { error: t(msg, lab, tp.ip, tp.ep), int: ic, ext: ec };
     }
     if (d != null && P != null) {
       const z = threadZones({ d, P, int: parseThreadClass(ic, false), ext: parseThreadClass(ec, true) });
-      if (z.error) return { error: `${lab}の${ic}/${ec}は、このねじでは使えません。${z.error}`, int: ic, ext: ec };
+      if (z.error) return { error: t('{0}の{1}/{2}は、このねじでは使えません。{3}', lab, ic, ec, z.error), int: ic, ext: ec };
     }
     return { int: ic, ext: ec, label: lab };
   }
@@ -262,22 +269,22 @@
   };
 
   function threadZones({ d, P, int: ic, ext: ec }) {
-    if (!(d > 0) || !(P > 0)) return { error: '呼び径とピッチを入れてください。' };
-    if (!T_FD[P]) return { error: `ピッチ${P} mmはISO 965-1の表にありません。` };
+    if (!(d > 0) || !(P > 0)) return { error: t('呼び径とピッチを入れてください。') };
+    if (!T_FD[P]) return { error: t('ピッチ{0} mmはISO 965-1の表にありません。', P) };
     const ri = dRange(d);
-    if (ri < 0) return { error: '呼び径は1.5 mmを超え355 mm以下で入れてください。' };
-    const rlab = `${D_RANGES[ri][0]}を超え${D_RANGES[ri][1]}以下`;
-    if (!T_TD2[ri][P]) return { error: `呼び径${rlab} mmにピッチ${P} mmの組み合わせはISO 965-1の表にありません。` };
+    if (ri < 0) return { error: t('呼び径は1.5 mmを超え355 mm以下で入れてください。') };
+    const rlab = t('{0}を超え{1}以下', D_RANGES[ri][0], D_RANGES[ri][1]);
+    if (!T_TD2[ri][P]) return { error: t('呼び径{0} mmにピッチ{1} mmの組み合わせはISO 965-1の表にありません。', rlab, P) };
     const H = 0.8660254037844386 * P;
     const d2 = d - 0.75 * H, D1 = d - 1.25 * H, d3 = d - 1.25 * H - H / 6;
     const EI = fdOf(P, ic.pos);
-    if (EI == null) return { error: `位置${ic.pos}はピッチ${P} mmでは定められていません。` };
+    if (EI == null) return { error: t('位置{0}はピッチ{1} mmでは定められていません。', ic.pos, P) };
     const TD2 = T_TD2[ri][P][ic.g2 - 4], TD1 = T_TD1[P][ic.g1 - 4];
-    if (TD2 == null || TD1 == null) return { error: `めねじの${ic.g2}${ic.pos}はこのねじ（ピッチ${P} mm）では定められていません。` };
+    if (TD2 == null || TD1 == null) return { error: t('めねじの{0}はこのねじ（ピッチ{1} mm）では定められていません。', `${ic.g2}${ic.pos}`, P) };
     const es = fdOf(P, ec.pos);
-    if (es == null) return { error: `位置${ec.pos}はピッチ${P} mmでは定められていません（eは0.5 mm以上、fは0.35 mm以上）。` };
+    if (es == null) return { error: t('位置{0}はピッチ{1} mmでは定められていません（eは0.5 mm以上、fは0.35 mm以上）。', ec.pos, P) };
     const Td2 = T_TD2_EXT[ri][P][ec.g2 - 3], Td = T_TD[P][[4, 6, 8].indexOf(ec.gd)];
-    if (Td2 == null || Td == null || ![4, 6, 8].includes(ec.gd)) return { error: `おねじの${ec.g2}${ec.pos}${ec.gd !== ec.g2 ? ec.gd + ec.pos : ''}はこのねじ（ピッチ${P} mm）では定められていません（外径の等級は4・6・8）。` };
+    if (Td2 == null || Td == null || ![4, 6, 8].includes(ec.gd)) return { error: t('おねじの{0}はこのねじ（ピッチ{1} mm）では定められていません（外径の等級は4・6・8）。', `${ec.g2}${ec.pos}${ec.gd !== ec.g2 ? ec.gd + ec.pos : ''}`, P) };
     return {
       d, P, H, d2, D1, d3, rlab,
       int: { EI, TD2, TD1, name: `${ic.g2}${ic.pos}${ic.g1 !== ic.g2 ? ic.g1 + ic.pos : ''}`,

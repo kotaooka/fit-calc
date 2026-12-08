@@ -6,15 +6,24 @@
 
 ```
 index.html             画面（スタイルを含む）。解説は docs/explanation.md から埋め込む
+en/index.html          英語版の画面。tools/make-en.js が index.html・i18n/en.json・i18n/explanation.en.html から作る（手で直さない）
+i18n/en.json           英語の訳（日本語の文 → 英語の文の辞書）
+i18n/explanation.en.html 英語版の「解説」タブ。tools/build.py が docs/explanation.en.md から作る（手で直さない）
+js/i18n.js             画面の文を <html lang> に合わせて訳す I18N.t()。{0} などに値を差し込む
+js/i18n-en.js          英語の辞書（window.I18N_EN）。tools/make-en.js が作る（手で直さない）
 js/fit.js              計算（ISO 286 の表と公差域、はめあい、ISO 965-1 の表とねじの寸法・はめあい、膜厚の効き）。Node でも読み込み可
 js/app.js              画面処理（公差域の図、膜厚とすきまのグラフ、組み合わせ一覧、結果の表示、テーマ、入力の保存、Service Worker の登録）
 sw.js                  オフライン用のキャッシュ処理（Service Worker）
 manifest.webmanifest   アプリとして追加するための設定
-og.png                 SNS 共有用の画像（tools/make_og.py で作る）
+og.png / og-en.png     SNS 共有用の画像（tools/make_og.py で作る。英語は --en）
+README.en.md           英語の README
 icons/                 アプリアイコン（tools/make_icons.py で作る）
-docs/explanation.md    「解説」タブの原稿
+docs/explanation.md    「解説」タブの原稿（英語は docs/explanation.en.md）
 docs/screenshots/      README 用のスクリーンショット（tools/screenshots.py で撮る）
-tools/build.py         解説を index.html に埋め込む
+tools/build.py         解説を index.html に埋め込み、英語の解説を i18n/explanation.en.html に書き出す
+tools/make-en.js       英語版（en/index.html・js/i18n-en.js）を作る
+tools/i18n-scan.js     JS の文字列から日本語の文を拾う（テストで使う）
+tools/check-en.js      英語版の画面の確認（Playwright）
 tests/test.js          検算テスト
 .github/workflows/     push 時の自動テスト
 docs/development.md    この文書
@@ -24,6 +33,16 @@ docs/development.md    この文書
 
 - 解説を直すときは `docs/explanation.md` を編集し、`python tools/build.py`（`pip install markdown`）で index.html に埋め込んでください。埋め込み忘れは CI で検出します
 - GitHub Pages は main ブランチのルートを公開しています
+
+## 英語版
+
+- 英語版は `en/`（`https://kotaooka.github.io/fit-calc/en/`）。入力の保存（`fit-calc-inputs`）と表示切替の保存キーは日本語版と共通
+- 画面の文を変えたら、`i18n/en.json` に訳を足して `node tools/make-en.js` を実行する。訳が無い文があると、一覧を出して終了コード 1 で止まる
+- `js/` の画面の文は `tr('日本語の文')`（`js/fit.js` の中は `t()`）で囲む。値は `tr('{0}に組むおねじ', x)` のように `{0}` で差し込む（テンプレート文字列に日本語を直接書かない）。`js/fit.js` は Node では日本語のまま返す
+- 英語は数値と単位の間を空け（`25 mm`）、生成のときに改行しない空白（U+00A0）に置き換える。英語の数値には桁区切りを入れない
+- 解説を直したら、`docs/explanation.en.md` も同じように直して `python tools/build.py` と `node tools/make-en.js` を実行する
+- `node tests/test.js` が、訳の漏れ・使っていない訳・生成したファイルの食い違い・英語版に残った日本語・`{0}` の不一致を確かめる
+- 画面の動作は `node tools/check-en.js`（Playwright）で確かめる。日本語版と英語版に同じ入力を入れて数値が一致すること、全部の選択肢・図の種類・不正な入力・ボタン・コピーした文のあとで英語版に日本語が残らないこと、言語のリンク
 
 ## テスト
 
@@ -52,7 +71,7 @@ node tests/test.js    # 不一致があれば終了コード 1
 ```
 pip install playwright pillow && python -m playwright install chromium
 npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開したフォルダを FONT_DIR に置く
-python tools/screenshots.py [FONT_DIR]
+python tools/screenshots.py [FONT_DIR]     # 英語版の en-*.png も撮る
 ```
 
 - Python は 3.11 以上
@@ -66,7 +85,8 @@ python tools/screenshots.py [FONT_DIR]
 - ツール名・説明・札を変えたら作り直す。変えるのはファイルの上の「ツールごとに変えるところ」だけ
 
 ```
-python tools/make_og.py [TTF のフォルダ]
+python tools/make_og.py [TTF のフォルダ]          # og.png
+python tools/make_og.py --en [TTF のフォルダ]     # og-en.png
 ```
 
 - 字体は BIZ UDPゴシックの TTF（`BIZUDPGothic-Regular.ttf`・`BIZUDPGothic-Bold.ttf`、Google Fonts の `ofl/bizudpgothic`）。置いたフォルダを引数で指定する。Windows に入っていれば指定は要らない

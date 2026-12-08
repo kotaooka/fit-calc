@@ -43,13 +43,13 @@ def route_fonts(page):
 # ---- ここまで共通 ----
 
 
-def open_page(b, **ctx):
+def open_page(b, path='index.html', **ctx):
     pg = b.new_context(service_workers='block', **ctx).new_page()
     route_fonts(pg)
-    pg.goto(URL); pg.wait_for_load_state('networkidle')
+    pg.goto(URL.replace('index.html', path)); pg.wait_for_load_state('networkidle')
     pg.evaluate("localStorage.removeItem('fit-calc-inputs')"); pg.reload(); pg.wait_for_load_state('networkidle')
-    ok = pg.evaluate("""async () => { await document.fonts.ready;
-        return [document.fonts.check("15px 'BIZ UDPGothic'", "はめあい"), document.fonts.check("15px 'IBM Plex Mono'", "+21")]; }""")
+    ok = pg.evaluate("""async (s) => { await document.fonts.ready;
+        return [document.fonts.check("15px 'BIZ UDPGothic'", s), document.fonts.check("15px 'IBM Plex Mono'", "+21")]; }""", 'Fit' if path.startswith('en/') else 'はめあい')
     assert all(ok), f'フォント未読込: {ok}'
     pg.wait_for_timeout(300)
     return pg
@@ -60,17 +60,22 @@ def scroll_to(pg, sel):
     pg.wait_for_timeout(200)
 
 
-with sync_playwright() as p:
-    b = p.chromium.launch()
-    pg = open_page(b, viewport={'width': 1100, 'height': 1000}, color_scheme='light')
-    pg.screenshot(path=str(OUT / 'main.png'), full_page=False)
+def shoot(b, path, prefix):
+    pg = open_page(b, path, viewport={'width': 1100, 'height': 1000}, color_scheme='light')
+    pg.screenshot(path=str(OUT / f'{prefix}main.png'), full_page=False)
     scroll_to(pg, '#fSweepFig')
-    pg.screenshot(path=str(OUT / 'sweep.png'), full_page=False)
+    pg.screenshot(path=str(OUT / f'{prefix}sweep.png'), full_page=False)
     pg.click('nav.tabs button[data-tab="thr"]'); pg.wait_for_timeout(300)
     scroll_to(pg, '#thrPanel')
-    pg.screenshot(path=str(OUT / 'thread.png'), full_page=False)
-    m = open_page(b, viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme='dark')
+    pg.screenshot(path=str(OUT / f'{prefix}thread.png'), full_page=False)
+    m = open_page(b, path, viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme='dark')
     scroll_to(m, '#fZone')
-    m.screenshot(path=str(OUT / 'mobile.png'))
+    m.screenshot(path=str(OUT / f'{prefix}mobile.png'))
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    shoot(b, 'index.html', '')
+    shoot(b, 'en/index.html', 'en-')
     b.close()
-print('docs/screenshots/ に保存しました')
+print('docs/screenshots/ に保存しました（英語版は en-*.png）')

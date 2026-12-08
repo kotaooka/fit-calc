@@ -86,5 +86,59 @@ function thr(d, P, ic, ec) { return F.threadFit({ d, P, int: F.parseThreadClass(
   eq('M10 9e8e の外径公差', thr(10, 1.5, '8H', '9e8e').ext.Td, 375); eq('M10 4g の有効径公差', thr(10, 1.5, '5H', '4g').ext.Td2, 85);
 }
 
+// ===== 英語版 =====
+{
+  const fs = require('fs');
+  const path = require('path');
+  const assert = require('assert');
+  const EN = require('../tools/make-en.js');
+  const { scan } = require('../tools/i18n-scan.js');
+  const DICT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n', 'en.json'), 'utf8'));
+  const built = EN.build();
+  const onDisk = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
+  const visible = html => html.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script(?! type="application\/ld\+json")[\s\S]*?<\/script>/g, '');
+  const test = (name, fn) => { n++; try { fn(); } catch (e) { fail++; console.log(`✕ ${name}: ${e.message.split('\n').slice(0, 12).join('\n')}`); } };
+  test('英語版：index.html の文に全部訳がある', () => assert.deepStrictEqual(built.missing, []));
+  test('英語版：en/index.html が作り直されている', () => assert.strictEqual(onDisk('en/index.html'), built.html));
+  test('英語版：js/i18n-en.js が作り直されている', () => assert.strictEqual(onDisk('js/i18n-en.js'), built.js));
+  test('英語版：en/index.html に日本語が残っていない（言語のリンクを除く）', () => {
+    const left = visible(built.html).replace('>日本語</a>', '></a>').split('\n').filter(l => EN.JA.test(l));
+    assert.deepStrictEqual(left, []);
+  });
+  const lits = scan();
+  test('英語版：JS のテンプレート文字列に日本語を直接書かない', () => assert.deepStrictEqual(lits.templates.map(t => t.text), []));
+  test('英語版：JS の日本語の文に全部訳がある', () => {
+    const miss = [...new Set(lits.strings.filter(s => EN.JA.test(s.text) && !(s.text in DICT)).map(s => s.text))];
+    assert.deepStrictEqual(miss, []);
+  });
+  test('英語版：使っていない訳が無い', () => {
+    const used = new Set([...built.used, ...lits.strings.map(s => s.text)]);
+    assert.deepStrictEqual(Object.keys(DICT).filter(k => !used.has(k)), []);
+  });
+  test('英語版：訳に日本語が混ざらず、{0} などの差し込みが原文と同じ', () => {
+    for (const [k, v] of Object.entries(DICT)) {
+      assert.ok(!EN.JA.test(v), `日本語が残る：${v}`);
+      const ph = s => (s.match(/\{\d+\}/g) || []).sort().join();
+      assert.strictEqual(ph(v), ph(k), `差し込みが違う：${k}`);
+    }
+  });
+  test('英語版：t() が訳と差し込みを返し、計算のエラーも訳す', () => {
+    global.I18N_EN = DICT;
+    global.document = { documentElement: { lang: 'en' } };
+    delete require.cache[require.resolve('../js/i18n.js')];
+    require('../js/i18n.js');
+    assert.strictEqual(global.I18N.t('穴{0}', 'H7'), 'Hole H7');
+    assert.strictEqual(global.I18N.t('H7/g6'), 'H7/g6');
+    assert.strictEqual(F.tolZone('t', 6, 20).error, 't6 has no value in the standard for nominal sizes above 18 up to and including 24 mm.');
+    global.document.documentElement.lang = 'ja';
+    delete require.cache[require.resolve('../js/i18n.js')];
+    require('../js/i18n.js');
+    assert.strictEqual(global.I18N.t('穴{0}', 'H7'), '穴H7');
+    assert.strictEqual(F.tolZone('t', 6, 20).error, 't6は18を超え24以下 mmでは規格に値がありません。');
+    delete global.document; delete global.I18N; delete global.I18N_EN;
+    assert.strictEqual(F.tolZone('t', 6, 20).error, 't6は18を超え24以下 mmでは規格に値がありません。');
+  });
+}
+
 console.log(fail ? `\n${fail} / ${n} 件が不一致` : `${n} 件すべて一致`);
 process.exit(fail ? 1 : 0);
