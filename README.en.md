@@ -79,7 +79,7 @@ The tolerance classes on a drawing (H7/g6, 6H/6g and so on) normally apply befor
 - **Coating allowance by tolerance position**: the maximum coating for external e, f, g, h and internal G, H at the pitch
 - **Results**: maximum and minimum of the internal thread major diameter D, pitch diameter D2 and minor diameter D1, and of the external thread major diameter d, pitch diameter d2 and minor diameter d3; minimum clearance at the pitch, major and minor diameters (before and after coating); allowable coating and whether the entered coating fits
 
-The formulas and worked examples (H7/g6, M8 6H/6g) are in the "Explanation" tab.
+The formulas and worked examples (H7/g6, M8 6H/6g) are in the "Guide" tab.
 
 "Copy results (for Excel)" copies the results together with the inputs in a form you can paste into Excel.
 

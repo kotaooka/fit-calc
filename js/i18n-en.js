@@ -279,7 +279,7 @@ window.I18N_EN = {
   "表示：ダーク": "Theme: Dark",
   "表示：ライト": "Theme: Light",
   "表示：自動": "Theme: Auto",
-  "解説": "Explanation",
+  "解説": "Guide",
   "負はしめしろ（干渉）。最悪の組み合わせ": "Negative means interference. Worst case",
   "負は干渉。膜厚の効きは4t": "Negative means interference. Coating counts 4t",
   "赤い欄の値を見直してください。膜厚は0以上で、最小 ≤ 最大にします。": "Check the values in the red fields. Coating thickness must be 0 or more, with minimum ≤ maximum.",
