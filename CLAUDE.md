@@ -16,7 +16,7 @@
 ```
 pip install markdown
 python tools/build.py && git diff --exit-code index.html i18n/explanation.en.html
-node tools/make-en.js && git diff --exit-code en/index.html js/i18n-en.js
+node tools/make-en.js && git diff --exit-code en/index.html en/manifest.webmanifest js/i18n-en.js
 node tests/test.js
 ```
 - 英語版の画面の確認：`node tools/check-en.js`（Playwright。日英の数値の一致と、英語版に日本語が残らないこと）
@@ -30,5 +30,5 @@ node tests/test.js
 ## 公開ファイルを更新したとき
 - 公開しているファイル（ページ・JS・アイコン・文言）を変えたら `sw.js` の `VERSION` を上げる。上げないと PWA で古い版が残る。
 - 公開に新しいファイルを加えたら `sw.js` の `ASSETS` にも足す。
-- 画面の文を変えたら `i18n/en.json` に訳を足し、`node tools/make-en.js` で英語版を作り直す（`en/index.html` と `js/i18n-en.js` は手で直さない）。解説を変えたら `docs/explanation.en.md` も直して `python tools/build.py`。手順は docs/development.md の「英語版」。
+- 画面の文を変えたら `i18n/en.json` に訳を足し、`node tools/make-en.js` で英語版を作り直す（`en/index.html`・`en/manifest.webmanifest`・`js/i18n-en.js` は手で直さない）。解説を変えたら `docs/explanation.en.md` も直して `python tools/build.py`。手順は docs/development.md の「英語版」。
 - 見た目を変えたら `docs/screenshots/` を `tools/screenshots.py` で、ツール名・説明・札を変えたら og 画像を `tools/make_og.py`（英語は `--en`）で作り直す（手順は docs/development.md の「ツールの使い方」と、qc-workbench-new-tool の `references/images.md`）。
