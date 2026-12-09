@@ -15,13 +15,14 @@ js/fit.js              計算（ISO 286 の表と公差域、はめあい、ISO 
 js/app.js              画面処理（公差域の図、膜厚とすきまのグラフ、組み合わせ一覧、結果の表示、テーマ、入力の保存、Service Worker の登録）
 sw.js                  オフライン用のキャッシュ処理（Service Worker）
 manifest.webmanifest   アプリとして追加するための設定
+en/manifest.webmanifest 英語版をアプリとして追加するための設定。tools/make-en.js が manifest.webmanifest と i18n/en.json から作る（手で直さない）
 og.png / og-en.png     SNS 共有用の画像（tools/make_og.py で作る。英語は --en）
 README.en.md           英語の README
 icons/                 アプリアイコン（tools/make_icons.py で作る）
 docs/explanation.md    「解説」タブの原稿（英語は docs/explanation.en.md）
 docs/screenshots/      README 用のスクリーンショット（tools/screenshots.py で撮る）
 tools/build.py         解説を index.html に埋め込み、英語の解説を i18n/explanation.en.html に書き出す
-tools/make-en.js       英語版（en/index.html・js/i18n-en.js）を作る
+tools/make-en.js       英語版（en/index.html・en/manifest.webmanifest・js/i18n-en.js）を作る
 tools/i18n-scan.js     JS の文字列から日本語の文を拾う（テストで使う）
 tools/check-en.js      英語版の画面の確認（Playwright）
 tests/test.js          検算テスト
@@ -38,6 +39,7 @@ docs/development.md    この文書
 
 - 英語版は `en/`（`https://kotaooka.github.io/fit-calc/en/`）。入力の保存（`fit-calc-inputs`）と表示切替の保存キーは日本語版と共通
 - 画面の文を変えたら、`i18n/en.json` に訳を足して `node tools/make-en.js` を実行する。訳が無い文があると、一覧を出して終了コード 1 で止まる
+- `manifest.webmanifest` の name・short_name・description を変えたときも `node tools/make-en.js` を実行する。英語版の `en/manifest.webmanifest`（`lang` は `en`、`id`・`start_url`・`scope` は `./`、アイコンは `../icons/…`）を作り直し、英語版の `<link rel="manifest">` はそれを指す
 - `js/` の画面の文は `tr('日本語の文')`（`js/fit.js` の中は `t()`）で囲む。値は `tr('{0}に組むおねじ', x)` のように `{0}` で差し込む（テンプレート文字列に日本語を直接書かない）。`js/fit.js` は Node では日本語のまま返す
 - 英語は数値と単位の間を空け（`25 mm`）、生成のときに改行しない空白（U+00A0）に置き換える。英語の数値には桁区切りを入れない
 - 解説を直したら、`docs/explanation.en.md` も同じように直して `python tools/build.py` と `node tools/make-en.js` を実行する

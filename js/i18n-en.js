@@ -102,6 +102,7 @@ window.I18N_EN = {
   "ねじの組み合わせ一覧": "Thread combinations",
   "ねじ山": "Profile",
   "はめあい": "Fit",
+  "はめあいとメートルねじの公差域を図で示し、すきま・しめしろと、塗装やめっきの膜厚をどこまで入れられるかを求める": "Shows the tolerance zones of fits and metric threads, and calculates clearance, interference and how much paint or plating the fit can take",
   "はめあいの種類": "Type of fit",
   "はめあいの組み合わせ一覧": "Fit combinations",
   "はめあい・ねじ公差計算機": "Fit and Thread Tolerance Calculator",
