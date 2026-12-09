@@ -303,5 +303,15 @@
   "位置{0}はピッチ{1} mmでは定められていません。": "Tolerance position {0} is not defined for pitch {1} mm.",
   "めねじの{0}はこのねじ（ピッチ{1} mm）では定められていません。": "Internal thread class {0} is not defined for this thread with pitch {1} mm.",
   "位置{0}はピッチ{1} mmでは定められていません（eは0.5 mm以上、fは0.35 mm以上）。": "Tolerance position {0} is not defined for pitch {1} mm (e is defined from 0.5 mm, f from 0.35 mm).",
-  "おねじの{0}はこのねじ（ピッチ{1} mm）では定められていません（外径の等級は4・6・8）。": "External thread class {0} is not defined for this thread with pitch {1} mm (major diameter grades are 4, 6 and 8)."
+  "おねじの{0}はこのねじ（ピッチ{1} mm）では定められていません（外径の等級は4・6・8）。": "External thread class {0} is not defined for this thread with pitch {1} mm (major diameter grades are 4, 6 and 8).",
+  "× 膜厚が最大の部品どうしを組むと、直径で33 µm 干渉します。軸の膜厚を3.5 µm以下にするか、同じ6級のe6（塗装後の最小すきま0 µm）のように軸を細くするか、塗装前の穴を大きくしてください。": "× When parts with the maximum coating are assembled, they interfere by 33 µm on the diameter. Reduce the shaft coating to 3.5 µm or less, make the shaft smaller, for example e6 in the same grade 6 (minimum clearance after coating 0 µm), or make the hole larger before coating.",
+  "寸法の組み合わせによっては組めます。最大すきま側（穴が最大・軸が最小・膜厚が最小）では21 µmのすきまがあります。": "Some combinations of sizes still assemble. On the maximum clearance side (largest hole, smallest shaft, thinnest coating), there is 21 µm of clearance.",
+  "穴H7": "Hole H7",
+  "軸g6": "Shaft g6",
+  "膜厚10〜20 µm": "Coating 10 to 20 µm",
+  "最小すきま7 µmから残したいすきま0 µmを引いて ÷ 2": "(Minimum clearance 7 µm − required clearance 0 µm) ÷ 2",
+  "穴の膜厚を最大0 µmとしたとき": "With the hole coating at its maximum of 0 µm",
+  "✕ 16.5 µm超える": "✕ 16.5 µm over",
+  "軸の膜厚を最大20 µmとしたとき": "With the shaft coating at its maximum of 20 µm",
+  "H7に組む軸（6級）": "Shafts for H7 (grade 6)"
 }
