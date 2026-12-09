@@ -128,6 +128,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .sub { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .figure { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow: hidden; }
 .figure svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+#fZone:empty, #fSweepFig:empty, #fListFig:empty, #howtoFig:empty { box-sizing: content-box; }
+#fZone:empty { aspect-ratio: 560 / 300; }
+#fSweepFig:empty { aspect-ratio: 560 / 260; }
+#fListFig:empty { aspect-ratio: 560 / 414; }
+#howtoFig:empty { aspect-ratio: 460 / 200; }
+@media (max-width: 547px), (min-width: 761px) and (max-width: 893px) { #fZone:empty { aspect-ratio: 380 / 300; } #fSweepFig:empty { aspect-ratio: 420 / 260; } #fListFig:empty { aspect-ratio: 420 / 414; } }
 .figure .pick { cursor: pointer; }
 .figure .pick:hover rect.hit { fill: var(--accent-weak); }
 .kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -221,10 +227,10 @@ footer a { color: inherit; }
     <div class="col">
       <div class="box">
         <h2>Tolerance zones</h2>
-        <div class="kpi" id="fKpi"></div>
+        <div class="kpi" id="fKpi"><div class="ng"><span>Minimum clearance (after coating)</span><b>−33</b> <small>µm</small></div><div class=""><span>Maximum clearance (after coating)</span><b>21</b> <small>µm</small></div><div class=""><span>Allowable coating on shaft</span><b>3.5</b> <small>µm</small></div></div>
         <div class="figure" id="fZone"></div>
         <div class="legend"><span style="--c:var(--s1)">Hole (after coating)</span><span style="--c:var(--s2)">Shaft (after coating)</span><span class="dash" style="--c:var(--muted)">Before coating</span></div>
-        <div class="msgs" id="fMsgs"></div>
+        <div class="msgs" id="fMsgs"><div class="msg err">× When parts with the maximum coating are assembled, they interfere by 33 µm on the diameter. Reduce the shaft coating to 3.5 µm or less, make the shaft smaller, for example e6 in the same grade 6 (minimum clearance after coating 0 µm), or make the hole larger before coating.</div><div class="msg info">Some combinations of sizes still assemble. On the maximum clearance side (largest hole, smallest shaft, thinnest coating), there is 21 µm of clearance.</div></div>
       </div>
       <div class="box">
         <div class="row" style="justify-content:space-between">
@@ -237,7 +243,7 @@ footer a { color: inherit; }
       </div>
       <div class="box">
         <div class="row" style="justify-content:space-between">
-          <h2 id="fListTitle">Combinations</h2>
+          <h2 id="fListTitle">Shafts for H7 (grade 6)</h2>
           <div class="seg" id="fList" role="group" aria-label="Fixed part"><button type="button" data-v="hole" aria-pressed="true">Fix the hole</button><button type="button" data-v="shaft" aria-pressed="false">Fix the shaft</button></div>
         </div>
         <div class="figure" id="fListFig"></div>
@@ -246,7 +252,7 @@ footer a { color: inherit; }
       </div>
       <div class="box">
         <h2>Results</h2>
-        <div class="scroll" id="fRes"></div>
+        <div class="scroll" id="fRes"><table class="res"><thead><tr><th></th><th>Upper limit deviation</th><th>Lower limit deviation</th><th>Maximum size</th><th>Minimum size</th></tr></thead><tbody><tr><th>Hole H7<small>IT7 = 21 µm</small></th><td>+21<span class="u">µm</span></td><td>0<span class="u">µm</span></td><td>25.021</td><td>25.000</td></tr><tr><th>Shaft g6<small>IT6 = 13 µm</small></th><td>−7<span class="u">µm</span></td><td>−20<span class="u">µm</span></td><td>24.993</td><td>24.980</td></tr><tr><th>Shaft (after coating)<small>Coating 10 to 20 µm</small></th><td>+33<span class="u">µm</span></td><td>0<span class="u">µm</span></td><td>25.033</td><td>25.000</td></tr></tbody></table><table class="res" style="margin-top:10px"><thead><tr><th></th><th>Before coating</th><th>After coating</th></tr></thead><tbody><tr><th>Type of fit</th><td>Clearance fit<span class="u"></span></td><td>Transition fit<span class="u"></span></td></tr><tr><th>Minimum clearance<small>Negative means interference. Worst case</small></th><td>+7<span class="u">µm</span></td><td>−33<span class="u">µm</span></td></tr><tr><th>Maximum clearance</th><td>+41<span class="u">µm</span></td><td>+21<span class="u">µm</span></td></tr><tr><th>Maximum interference<small>Interference on the diameter</small></th><td>0<span class="u">µm</span></td><td>33<span class="u">µm</span></td></tr></tbody></table><table class="res" style="margin-top:10px"><tbody><tr><th>Allowable total coating (hole + shaft)<small>(Minimum clearance 7 µm − required clearance 0 µm) ÷ 2</small></th><td>+3.5<span class="u">µm</span></td></tr><tr><th>Allowable coating on shaft<small>With the hole coating at its maximum of 0 µm</small></th><td>+3.5<span class="u">µm</span><span class="judge ng">✕ 16.5 µm over</span></td></tr><tr><th>Allowable coating on hole<small>With the shaft coating at its maximum of 20 µm</small></th><td>−16.5<span class="u">µm</span></td></tr></tbody></table></div>
         <div class="row"><button class="btn" type="button" id="fCopy">Copy results (for Excel)</button></div>
       </div>
     </div>

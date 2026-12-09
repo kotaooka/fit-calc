@@ -127,6 +127,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .sub { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .figure { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow: hidden; }
 .figure svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+#fZone:empty, #fSweepFig:empty, #fListFig:empty, #howtoFig:empty { box-sizing: content-box; }
+#fZone:empty { aspect-ratio: 560 / 300; }
+#fSweepFig:empty { aspect-ratio: 560 / 260; }
+#fListFig:empty { aspect-ratio: 560 / 414; }
+#howtoFig:empty { aspect-ratio: 460 / 200; }
+@media (max-width: 547px), (min-width: 761px) and (max-width: 893px) { #fZone:empty { aspect-ratio: 380 / 300; } #fSweepFig:empty { aspect-ratio: 420 / 260; } #fListFig:empty { aspect-ratio: 420 / 414; } }
 .figure .pick { cursor: pointer; }
 .figure .pick:hover rect.hit { fill: var(--accent-weak); }
 .kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -220,10 +226,10 @@ footer a { color: inherit; }
     <div class="col">
       <div class="box">
         <h2>公差域の図</h2>
-        <div class="kpi" id="fKpi"></div>
+        <div class="kpi" id="fKpi"><div class="ng"><span>最小すきま（塗装後）</span><b>−33</b> <small>µm</small></div><div class=""><span>最大すきま（塗装後）</span><b>21</b> <small>µm</small></div><div class=""><span>軸に塗れる膜厚</span><b>3.5</b> <small>µm</small></div></div>
         <div class="figure" id="fZone"></div>
         <div class="legend"><span style="--c:var(--s1)">穴（塗装後）</span><span style="--c:var(--s2)">軸（塗装後）</span><span class="dash" style="--c:var(--muted)">塗装前</span></div>
-        <div class="msgs" id="fMsgs"></div>
+        <div class="msgs" id="fMsgs"><div class="msg err">× 膜厚が最大の部品どうしを組むと、直径で33 µm 干渉します。軸の膜厚を3.5 µm以下にするか、同じ6級のe6（塗装後の最小すきま0 µm）のように軸を細くするか、塗装前の穴を大きくしてください。</div><div class="msg info">寸法の組み合わせによっては組めます。最大すきま側（穴が最大・軸が最小・膜厚が最小）では21 µmのすきまがあります。</div></div>
       </div>
       <div class="box">
         <div class="row" style="justify-content:space-between">
@@ -236,7 +242,7 @@ footer a { color: inherit; }
       </div>
       <div class="box">
         <div class="row" style="justify-content:space-between">
-          <h2 id="fListTitle">組み合わせ一覧</h2>
+          <h2 id="fListTitle">H7に組む軸（6級）</h2>
           <div class="seg" id="fList" role="group" aria-label="固定する側"><button type="button" data-v="hole" aria-pressed="true">穴を固定</button><button type="button" data-v="shaft" aria-pressed="false">軸を固定</button></div>
         </div>
         <div class="figure" id="fListFig"></div>
@@ -245,7 +251,7 @@ footer a { color: inherit; }
       </div>
       <div class="box">
         <h2>結果</h2>
-        <div class="scroll" id="fRes"></div>
+        <div class="scroll" id="fRes"><table class="res"><thead><tr><th></th><th>上の許容差</th><th>下の許容差</th><th>最大寸法</th><th>最小寸法</th></tr></thead><tbody><tr><th>穴H7<small>IT7 = 21 µm</small></th><td>+21<span class="u">µm</span></td><td>0<span class="u">µm</span></td><td>25.021</td><td>25.000</td></tr><tr><th>軸g6<small>IT6 = 13 µm</small></th><td>−7<span class="u">µm</span></td><td>−20<span class="u">µm</span></td><td>24.993</td><td>24.980</td></tr><tr><th>軸（塗装後）<small>膜厚10〜20 µm</small></th><td>+33<span class="u">µm</span></td><td>0<span class="u">µm</span></td><td>25.033</td><td>25.000</td></tr></tbody></table><table class="res" style="margin-top:10px"><thead><tr><th></th><th>塗装前</th><th>塗装後</th></tr></thead><tbody><tr><th>はめあいの種類</th><td>すきまばめ<span class="u"></span></td><td>中間ばめ<span class="u"></span></td></tr><tr><th>最小すきま<small>負はしめしろ（干渉）。最悪の組み合わせ</small></th><td>+7<span class="u">µm</span></td><td>−33<span class="u">µm</span></td></tr><tr><th>最大すきま</th><td>+41<span class="u">µm</span></td><td>+21<span class="u">µm</span></td></tr><tr><th>最大しめしろ<small>直径での干渉量</small></th><td>0<span class="u">µm</span></td><td>33<span class="u">µm</span></td></tr></tbody></table><table class="res" style="margin-top:10px"><tbody><tr><th>塗れる膜厚の合計（穴＋軸）<small>最小すきま7 µmから残したいすきま0 µmを引いて ÷ 2</small></th><td>+3.5<span class="u">µm</span></td></tr><tr><th>軸に塗れる膜厚<small>穴の膜厚を最大0 µmとしたとき</small></th><td>+3.5<span class="u">µm</span><span class="judge ng">✕ 16.5 µm超える</span></td></tr><tr><th>穴に塗れる膜厚<small>軸の膜厚を最大20 µmとしたとき</small></th><td>−16.5<span class="u">µm</span></td></tr></tbody></table></div>
         <div class="row"><button class="btn" type="button" id="fCopy">結果をコピー（Excel用）</button></div>
       </div>
     </div>
