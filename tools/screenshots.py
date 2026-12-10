@@ -49,6 +49,8 @@ def open_page(b, path='index.html', **ctx):
     pg.goto(URL.replace('index.html', path)); pg.wait_for_load_state('networkidle')
     pg.evaluate("localStorage.removeItem('fit-calc-inputs')"); pg.reload(); pg.wait_for_load_state('networkidle')
     ok = pg.evaluate("""async (s) => { await document.fonts.ready;
+        await document.fonts.load("15px 'BIZ UDPGothic'", s);
+        await document.fonts.load("15px 'IBM Plex Mono'", "+21");
         return [document.fonts.check("15px 'BIZ UDPGothic'", s), document.fonts.check("15px 'IBM Plex Mono'", "+21")]; }""", 'Fit' if path.startswith('en/') else 'はめあい')
     assert all(ok), f'フォント未読込: {ok}'
     pg.wait_for_timeout(300)
