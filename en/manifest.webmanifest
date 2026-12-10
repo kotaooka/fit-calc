@@ -1,6 +1,6 @@
 {
   "name": "Fit and Thread Tolerance Calculator",
-  "short_name": "Fit Calculator",
+  "short_name": "Fits",
   "description": "Shows the tolerance zones of fits and metric threads, and calculates clearance, interference and how much paint or plating the fit can take",
   "lang": "en",
   "id": "./",
